@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>호텔 로컬호스트</title>
+<meta name="description" content="브라우저 그 자체가 퍼즐인 작은 호텔 방탈출.">
+<meta name="author" content="nan-noo">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="호텔 로컬호스트">
+<meta property="og:description" content="브라우저 그 자체가 퍼즐인 작은 호텔 방탈출.">
+<meta property="og:url" content="https://nan-noo.github.io/hotel-localhost/">
+<meta property="og:image" content="https://nan-noo.github.io/hotel-localhost/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="어둠 속에 문 하나">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<!-- 엔진 -->
+<script defer src="js/engine/font-data.js"></script>
+<script defer src="js/engine/core.js"></script>
+<script defer src="js/engine/geo.js"></script>
+<script defer src="js/engine/scene.js"></script>
+<script defer src="js/engine/render.js"></script>
+<script defer src="js/engine/tex.js"></script>
+<script defer src="js/engine/tween.js"></script>
+<script defer src="js/engine/audio.js"></script>
+<script defer src="js/engine/input.js"></script>
+<script defer src="js/engine/nav.js"></script>
+<script defer src="js/engine/ui.js"></script>
+<script defer src="js/engine/hintcard.js"></script>
+<script defer src="js/engine/folk.js"></script>
+<script defer src="js/engine/door.js"></script>
+<script defer src="js/engine/debug.js"></script>
+<!-- 순수 로직 -->
+<script defer src="js/logic/progress.js"></script>
+<script defer src="js/logic/r301.js"></script>
+<script defer src="js/logic/r304.js"></script>
+<script defer src="js/logic/r403.js"></script>
+<script defer src="js/logic/r404.js"></script>
+<script defer src="js/logic/r408.js"></script>
+<script defer src="js/logic/r409.js"></script>
+<script defer src="js/logic/r413.js"></script>
+<script defer src="js/logic/r418.js"></script>
+<script defer src="js/logic/r451.js"></script>
+<script defer src="js/logic/r503.js"></script>
+<script defer src="js/logic/ending.js"></script>
+<script defer src="js/logic/hints.js"></script>
+<script defer src="js/logic/keys.js"></script>
+<!-- 게임 설정 -->
+<script defer src="js/game/hotel.js"></script>
+<script defer src="js/game/hints.js"></script>
+<!-- 방 -->
+<script defer src="js/rooms/home.js"></script>
+<script defer src="js/rooms/lobby.js"></script>
+<script defer src="js/rooms/hall.js"></script>
+<script defer src="js/rooms/r301.js"></script>
+<script defer src="js/rooms/r304.js"></script>
+<script defer src="js/rooms/r403.js"></script>
+<script defer src="js/rooms/r404.js"></script>
+<script defer src="js/rooms/r408.js"></script>
+<script defer src="js/rooms/r409.js"></script>
+<script defer src="js/rooms/r413.js"></script>
+<script defer src="js/rooms/r418.js"></script>
+<script defer src="js/rooms/r451.js"></script>
+<script defer src="js/rooms/r503.js"></script>
+<script defer src="js/rooms/ending.js"></script>
+<!-- 시작(반드시 마지막) -->
+<script defer src="js/engine/main.js"></script>
+</head>
+<body>
+<!-- 지배인 메모: 숙박부에 없는 방이 하나 있습니다. 주소 끝에 #418 — 주전자 씨가 따뜻한 차를 끓여 둡니다. -->
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="scroller"></div>
+<div id="overlay"></div>
+<div id="a11y"></div>
+<div id="ui"></div>
+<div id="nogl">이 브라우저에서는 그림을 그릴 수 없어요.<br>WebGL2를 켜거나 다른 브라우저로 열어 주세요.</div>
+<noscript><p style="color:#d9d2c0;font-family:monospace;padding:2em">자바스크립트가 필요합니다.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,104 @@
+/* 호텔 로컬호스트 — 화면 틀. 크기는 vmin 기준(브라우저 확대에도 화면 위 크기가 같다). */
+:root { --ink: #14100d; --paper: #e6d5ae; --accent: #ffb347; --u: 1vmin; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--ink); color: var(--paper); }
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { font-family: 'Galmuri11', monospace; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+#stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; touch-action: pan-y; }
+#stage canvas { display: block; image-rendering: pixelated; }
+#scroller { width: 1px; height: 0; pointer-events: none; }
+#overlay { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#overlay > * { pointer-events: auto; }
+#a11y { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.a11y-btn { position: absolute; left: 0; top: 0; background: transparent; border: 0; padding: 0; margin: 0; pointer-events: none; outline: none; }
+.a11y-btn:focus-visible { outline: calc(var(--u) * 0.4) dashed var(--accent); outline-offset: calc(var(--u) * 0.3); }
+#ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; font-size: calc(var(--u) * 2.6); }
+#ui .on { pointer-events: auto; }
+.px-box { background: var(--paper); color: var(--ink); border: calc(var(--u) * 0.5) solid var(--ink);
+  box-shadow: calc(var(--u) * 0.6) calc(var(--u) * 0.6) 0 0 var(--ink); }
+canvas.px { image-rendering: pixelated; display: block; }
+button { font-family: inherit; }
+
+/* 대사창 */
+#say { position: absolute; left: 50%; bottom: calc(var(--u) * 4); transform: translate(-50%, 140%); width: min(calc(var(--u) * 128), calc(100vw - var(--u) * 28));
+  padding: calc(var(--u) * 2.6) calc(var(--u) * 3.4); transition: transform .22s steps(4); pointer-events: auto; cursor: pointer; min-height: calc(var(--u) * 12); }
+#say.show { transform: translate(-50%, 0); }
+#say:not(.show) { visibility: hidden; transition: transform .22s steps(4), visibility 0s .22s; }
+#say .who { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * -5.4); height: calc(var(--u) * 6.6); background: var(--ink); padding: calc(var(--u) * 0.5) calc(var(--u) * 1.2); }
+#say .who canvas { height: 100%; width: auto; }
+#say .txt { font-size: calc(var(--u) * 4); line-height: 1.5; white-space: pre-wrap; min-height: 3em; word-break: keep-all; overflow-wrap: break-word; }
+#say .more { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 1.2); width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.2); background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0; }
+#say.done .more { opacity: 1; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 룸서비스 종·쟁반 */
+#bell { position: absolute; right: calc(var(--u) * 2.5); bottom: calc(var(--u) * 2.5); width: calc(var(--u) * 9); height: calc(var(--u) * 9); border: 0; padding: 0; background: transparent; cursor: pointer; pointer-events: auto; }
+#bell canvas { width: 100%; height: 100%; }
+#bell.wiggle { animation: wiggle 1.6s steps(8) 2; }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 15% { transform: rotate(-12deg); } 30% { transform: rotate(10deg); } 45% { transform: rotate(-7deg); } 60% { transform: rotate(4deg); } 75% { transform: rotate(0); } }
+#bell:focus-visible, .ui-btn:focus-visible { outline: calc(var(--u) * 0.4) dashed var(--accent); }
+/* 룸서비스 카드: 쟁반이 올라오고 뚜껑이 열리면 카드가 솟는다 */
+#tray { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 11); width: min(calc(var(--u) * 62), 94vw);
+  transform: translateY(140%); transition: transform .3s steps(6); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+#tray.show { transform: translateY(0); pointer-events: auto; }
+#tray.flip { right: auto; left: calc(var(--u) * 2); }   /* 가리키는 물건을 덮을 때 왼쪽으로(ui.js placeTray) */
+#tray .plat { width: calc(var(--u) * 26); height: auto; order: 2; margin-top: calc(var(--u) * -1); }
+#tray .card { order: 1; width: 100%; padding: calc(var(--u) * 1.2); display: flex; flex-direction: column; gap: calc(var(--u) * 1);
+  transform: translateY(40%) scale(.2); transform-origin: 50% 100%; opacity: 0; transition: transform .28s steps(5), opacity .1s steps(2); }
+#tray.reveal .card { transform: none; opacity: 1; }
+#tray .art { width: 100%; height: auto; border: calc(var(--u) * 0.4) solid var(--ink); }
+#tray .line { position: relative; padding-top: calc(var(--u) * 1.4); }
+#tray .tag { position: absolute; left: 0; top: calc(var(--u) * -1.6); height: calc(var(--u) * 4.6); background: var(--ink); padding: calc(var(--u) * 0.3) calc(var(--u) * 0.9); }
+#tray .tag canvas { height: 100%; width: auto; }
+#tray .said { font-size: calc(var(--u) * 3.1); line-height: 1.45; min-height: 2.9em; padding-top: calc(var(--u) * 1.8); word-break: keep-all; overflow-wrap: break-word; }
+#tray .foot { display: flex; align-items: center; gap: calc(var(--u) * 1.2); }
+#tray .dots { display: flex; gap: calc(var(--u) * 0.9); margin-right: auto; }
+#tray .dot { width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); border-radius: 50%; border: calc(var(--u) * 0.35) solid var(--ink); background: var(--paper); padding: 0; cursor: default; opacity: .35; }
+#tray .dot.seen { opacity: 1; cursor: pointer; }
+#tray .dot.cur { background: var(--ink); opacity: 1; }
+#tray .ui-btn { font-size: calc(var(--u) * 2.6); padding: calc(var(--u) * 0.7) calc(var(--u) * 1.4); }
+
+/* 나가기(객실 공통, 왼쪽 위 멈춤 단추 옆) */
+#exitBtn { position: absolute; left: calc(var(--u) * 8.5); top: calc(var(--u) * 2); width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; opacity: .7; }
+#exitBtn:hover, #exitBtn:focus-visible { opacity: 1; }
+#exitBtn canvas { width: 100%; height: 100%; }
+#exitBtn .tip { position: absolute; left: 110%; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: calc(var(--u) * 2.6); background: var(--ink); color: var(--paper); padding: calc(var(--u) * 0.4) calc(var(--u) * 1); opacity: 0; pointer-events: none; }
+#exitBtn:hover .tip, #exitBtn:focus-visible .tip { opacity: 1; }
+
+/* 들고 있는 물건 */
+#hand, .hand-slot { position: absolute; left: calc(var(--u) * 2.5); bottom: calc(var(--u) * 2.5); width: calc(var(--u) * 11); height: calc(var(--u) * 11); padding: calc(var(--u) * 0.8);
+  transform: scale(0); transition: transform .2s steps(4); pointer-events: auto; cursor: pointer; }
+#hand.show, .hand-slot.show { transform: scale(1); }
+#hand canvas, .hand-slot canvas { width: 100%; height: 100%; }
+/* 칸이 둘 이상일 때 고른 칸(강조색 테), 끄는 동안 칸은 흐리게, 못 쓰는 곳에 놓으면 흔들림 */
+#hand.sel, .hand-slot.sel { outline: calc(var(--u) * 0.5) solid var(--accent); }
+#hand.lift canvas, .hand-slot.lift canvas { opacity: .3; }
+#hand.nope, .hand-slot.nope { animation: handNope .32s steps(6) 1; }
+@keyframes handNope { 20% { translate: calc(var(--u) * -1) 0; } 45% { translate: calc(var(--u) * 1) 0; } 70% { translate: calc(var(--u) * -0.5) 0; } }
+.hand-ghost { position: fixed; left: 0; top: 0; pointer-events: none !important; z-index: 30; image-rendering: pixelated; filter: drop-shadow(calc(var(--u) * 0.4) calc(var(--u) * 0.4) 0 var(--ink)); }
+.hand-ghost.back { transition: left .22s steps(5), top .22s steps(5); }
+
+/* 일시정지 */
+#pauseBtn { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 2); width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); border: 0; background: transparent; padding: 0; cursor: pointer; pointer-events: auto; opacity: .55; }
+#pauseBtn:hover, #pauseBtn:focus-visible { opacity: 1; }
+#pauseBtn canvas { width: 100%; height: 100%; }
+#pause { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 82%, transparent); display: none; align-items: center; justify-content: center; pointer-events: auto; }
+#pause.show { display: flex; }
+#pause .panel { width: min(calc(var(--u) * 64), 90vw); padding: calc(var(--u) * 3); display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); }
+.ui-btn { font-family: inherit; font-size: calc(var(--u) * 3); background: var(--paper); color: var(--ink); border: calc(var(--u) * 0.45) solid var(--ink); padding: calc(var(--u) * 1) calc(var(--u) * 1.6); text-align: left; cursor: pointer; }
+.ui-btn:hover { background: var(--ink); color: var(--paper); }
+#pause .help { font-size: calc(var(--u) * 2.4); line-height: 1.6; border-top: calc(var(--u) * 0.3) dashed var(--ink); padding-top: calc(var(--u) * 1.4); white-space: pre-line; }
+#pause .credit { font-size: calc(var(--u) * 2); text-align: right; opacity: .6; margin-top: calc(var(--u) * -0.6); }
+
+/* 펼침 종이(숙박부 등) */
+.sheet-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; background: color-mix(in srgb, var(--ink) 55%, transparent); cursor: pointer; }
+.sheet-wrap .sheet { transform: translateY(110vh); transition: transform .32s steps(6); }
+.sheet-wrap.show .sheet { transform: translateY(0); }
+.sheet canvas { display: block; }
+.flap canvas { display: block; }
+
+#nogl { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: calc(var(--u) * 3); color: #d9d2c0; background: #0b0b0e; text-align: center; line-height: 1.8; }
+@media (prefers-reduced-motion: reduce) { #say, #tray, #tray .card, #hand, .hand-slot, .sheet-wrap .sheet { transition: none; } #bell.wiggle, #hand.nope, .hand-slot.nope { animation: none; } }
+@media print { #ui, #a11y { display: none; } }
