@@ -1,4 +1,4 @@
-// 404호 공사중 — 찾기(Ctrl/⌘+F)로 복도 빈 벽에서 방을 찾고, 손님들이 두고 간 부품으로 문을 단다.
+// 404호 공사중: 찾기(Ctrl/⌘+F)로 복도 빈 벽에서 방을 찾고, 손님들이 두고 간 부품으로 문을 단다.
 // 두 부분: (1) 복도 빈 벽 훅(H.hooks.hallWall, H.hooks.hallHints) (2) 404호 방.
 // 규칙(부품 순서·대체 입력 판정·방문자 수)은 js/logic/r404.js.
 // 주의: "공사중"이라는 글자는 캔버스에만 그린다. DOM에 두는 것은 8명이 나간 뒤 찾기용 글자(data-findable) 하나뿐.
@@ -924,7 +924,7 @@
         return;
       }
       if (ended()) {
-        var v = L.countVisit(flag('visit404'), dayKey(Date.now()));
+        var v = L.countVisit(flag('visit404'), dayKey(Date.now()), dayKey(st().finishedAt));
         H.game.setFlag('visit404', v); H.game.setFlag('visitors', v.total);
         H.after(0.8, function () { if (H.nav.id === '404' && R.guest) { H.folk.hop(R.guest); H.say({ who: NAME, text: '또 찾아 주셨네요.' }); } });
         return;

@@ -20,7 +20,7 @@
           { focus: 'ledger', say: '다른 줄은 전부 손님 성함이었는데… 그 줄만 아닐 리가요.' },
           { say: '복도로 가시죠. 빈 벽 앞까지 모셔다드리겠습니다.', action: 'goWall' }
         ],
-        // 손님이 다 나간 뒤(404 뒤, 엔딩 전): 현관. TODO(design): 대사 확인
+        // 손님이 다 나간 뒤(404 뒤, 엔딩 전): 현관. 대사 사용자 확인(2026-12-16)
         leave: [
           { focus: 'entrance', say: '손님이 모두 나가셨습니다. 약속대로 저 문도 열립니다.' },
           { focus: 'entrance', art: { click: 'entrance' }, say: '왼쪽 현관을 눌러 나가시면 됩니다.' },
@@ -35,7 +35,7 @@
           { focus: 'openDoor', art: { click: 'openDoor' }, say: '불 켜진 방의 문을 누르세요.' },
           { say: '가까운 방 앞까지 모셔다드리죠.', action: 'goOpenDoor' }
         ],
-        // 손님이 다 나간 뒤: 로비로. TODO(design): 대사 확인
+        // 손님이 다 나간 뒤: 로비로. 대사 사용자 확인(2026-12-16)
         out: [
           { focus: 'toLobby', say: '손님은 모두 나가셨습니다. 로비로 돌아가 보시죠.' },
           { focus: 'toLobby', art: { click: 'toLobby' }, say: '복도 맨 앞 로비 표지판을 누르세요.' },

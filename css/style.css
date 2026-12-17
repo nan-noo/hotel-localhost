@@ -1,4 +1,4 @@
-/* 호텔 로컬호스트 — 화면 틀. 크기는 vmin 기준(브라우저 확대에도 화면 위 크기가 같다). */
+/* 호텔 로컬호스트: 화면 틀. 크기는 vmin 기준(브라우저 확대에도 화면 위 크기가 같다). */
 :root { --ink: #14100d; --paper: #e6d5ae; --accent: #ffb347; --u: 1vmin; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--ink); color: var(--paper); }
@@ -102,3 +102,21 @@ button { font-family: inherit; }
 #nogl { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: calc(var(--u) * 3); color: #d9d2c0; background: #0b0b0e; text-align: center; line-height: 1.8; }
 @media (prefers-reduced-motion: reduce) { #say, #tray, #tray .card, #hand, .hand-slot, .sheet-wrap .sheet { transition: none; } #bell.wiggle, #hand.nope, .hand-slot.nope { animation: none; } }
 @media print { #ui, #a11y { display: none; } }
+
+/* 휴대폰 세로 화면: 방 양옆(로비 현관·복도 입구 등)이 화면 밖으로 나가 진행이 막힌다 →
+   가로로 돌리라는 그림만 보여 준다(글자 없음, 2026-12-16 사용자 결정). 태블릿 세로(3:4)는 다 보여서 제외 */
+#turn { display: none; position: fixed; inset: 0; z-index: 20; background: var(--ink); color: var(--paper);
+  align-items: center; justify-content: center; }
+#turn svg { width: 64vmin; height: 64vmin; }
+#turn .p1 { animation: hl-turn1 2.4s step-end infinite; }
+#turn .p2 { opacity: 0; animation: hl-turn2 2.4s step-end infinite; }
+@keyframes hl-turn1 { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes hl-turn2 { 0% { opacity: 0; } 50% { opacity: 1; } }
+@media (orientation: portrait) and (pointer: coarse) and (max-aspect-ratio: 2/3) { #turn { display: flex; } }
+@media (prefers-reduced-motion: reduce) { #turn .p1, #turn .p2 { animation: none; } }
+
+/* 첫 화면 'PC 권장'(터치 기기에서만 js/rooms/home.js가 넣는다) */
+.pc-note { position: absolute; left: 50%; bottom: calc(var(--u) * 3); transform: translateX(-50%); display: flex; align-items: center;
+  gap: calc(var(--u) * 1.2); color: var(--paper); opacity: 1; font-family: Galmuri11, monospace; font-size: max(calc(var(--u) * 2.8), 13px);
+  pointer-events: none; white-space: nowrap; }
+.pc-note svg { width: max(calc(var(--u) * 3.6), 17px); height: auto; }

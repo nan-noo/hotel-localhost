@@ -52,8 +52,9 @@ var H = globalThis.H || (globalThis.H = {});
   function findAssist(o) { return o.fromReturn ? o.returns >= 2 : !!o.focused; }
 
   // 방문자 수(엔딩 뒤 404호에 들어올 때마다). dayKey: 'YYYY-MM-DD'
-  function countVisit(v, dayKey) {
-    v = v || { total: 0, today: 0, day: null };
+  // endedDay: 처음 엔딩한 날. 주면 엔딩의 0→1을 첫 방문으로 쳐서, 기록이 없을 때 다음은 2가 된다
+  function countVisit(v, dayKey, endedDay) {
+    v = v || (endedDay ? { total: 1, today: 1, day: endedDay } : { total: 0, today: 0, day: null });
     return { total: (v.total || 0) + 1, today: v.day === dayKey ? (v.today || 0) + 1 : 1, day: dayKey };
   }
 

@@ -30,17 +30,20 @@
   }
   function syncCss() {
     var s = document.documentElement.style;
-    s.setProperty('--ink', H.toHex(pal.ink)); s.setProperty('--paper', H.toHex(H.paperShown())); s.setProperty('--accent', H.toHex(pal.accent));
+    s.setProperty('--ink', H.toHex(H.inkShown())); s.setProperty('--paper', H.toHex(H.paperShown())); s.setProperty('--accent', H.toHex(pal.accent));
   }
 
   // ---------- 화면 부드럽게(눈 피로 줄이기) ----------
   // H.prefs.soft: 0 끔 · 1 조금 · 2 많이(일시정지 메뉴에서 고른다). 단계별 수치:
   //  parallax: 마우스 시차 배율(카메라가 마우스를 따라 움직이는 양) · still: 마우스가 멈추면 카메라도 딱 멈춤
   //  blend: 디더 점에 원래 밝기를 섞는 비율(밝은 점·어두운 점 사이 대비가 그만큼 줄어든다) · paperDim: 종이색 어둡게
+  //  inkLift: 잉크색을 종이색 쪽으로 올리는 비율(순검정보다 옅게)
+  // 조금의 inkLift 0.08·paperDim 0.20 = 사용자 결정(2026-12-16, 대비 낮춘 색 시안). 이웃 도트 밝기 차 약 -24%, 평균 밝기 그대로, 글자 대비 약 7:1.
+  // 많이는 조금보다 한 걸음 더(inkLift 0.10·paperDim 0.24, 글자 대비 최저 약 5.7:1, 403)
   H.SOFT_LEVELS = [
-    { parallax: 1, still: false, blend: 0, paperDim: 0 },
-    { parallax: 0.5, still: true, blend: 0.2, paperDim: 0.06 },
-    { parallax: 0.2, still: true, blend: 0.35, paperDim: 0.12 }
+    { parallax: 1, still: false, blend: 0, paperDim: 0, inkLift: 0 },
+    { parallax: 0.5, still: true, blend: 0.2, paperDim: 0.20, inkLift: 0.08 },
+    { parallax: 0.2, still: true, blend: 0.35, paperDim: 0.24, inkLift: 0.10 }
   ];
   H.softLevel = function () {
     var s = H.prefs && H.prefs.soft;
@@ -48,6 +51,8 @@
   };
   // 화면에 실제로 칠해지는 종이색(단계만큼 어둡게)
   H.paperShown = function () { var k = 1 - H.softLevel().paperDim; return [pal.paper[0] * k, pal.paper[1] * k, pal.paper[2] * k]; };
+  // 화면에 실제로 칠해지는 잉크색(단계만큼 종이색 쪽으로 올림. 원래 종이색 기준)
+  H.inkShown = function () { var a = H.softLevel().inkLift || 0, i = pal.ink, p = pal.paper; return [i[0] + (p[0] - i[0]) * a, i[1] + (p[1] - i[1]) * a, i[2] + (p[2] - i[2]) * a]; };
   var shownSoft = null;
   H.fade = 0;      // 0~1: 화면을 잉크색으로 디더 페이드
   H.flash = 0;     // 0~1: 화면을 종이색으로(감전 등)
@@ -61,7 +66,7 @@
   var FS_G = '#version 300 es\nprecision highp float;\n' +
     'in vec3 vW; in vec3 vN; in vec2 vUV;\n' +
     'layout(location=0) out vec4 oCol; layout(location=1) out vec4 oNrm; layout(location=2) out vec4 oExt;\n' +
-    'uniform vec3 uAlbedo; uniform float uEmissive, uGlow, uHover, uId, uOutline, uUnlit, uTwo;\n' +
+    'uniform vec3 uAlbedo; uniform float uEmissive, uGlow, uHover, uId, uOutline, uUnlit, uTwo, uFull;\n' +
     'uniform sampler2D uMap; uniform int uMapMode;\n' +
     'uniform vec3 uAmbient; uniform vec3 uCam; uniform float uFog;\n' +
     'uniform int uNL; uniform vec4 uLP[' + MAX_LIGHTS + ']; uniform vec4 uLC[' + MAX_LIGHTS + ']; uniform float uLA[' + MAX_LIGHTS + '];\n' +
@@ -84,13 +89,13 @@
     '  vec3 col = uUnlit>0.5 ? alb : alb*lit + alb*uEmissive;\n' +
     '  if(uUnlit<0.5) glow += acc*dot(alb,vec3(.333));\n' +   // 빛을 안 받는(unlit) 글자판에는 등의 강조색 점도 안 찍는다(304 달력 글자 옆 노란 점 격자, 2026-12-16)
     '  if(uFog>0.){ float f=exp(-uFog*length(vW-uCam)); col*=f; glow*=f; }\n' +
-    '  oCol=vec4(col,1.); oNrm=vec4(n*0.5+0.5, uId); oExt=vec4(clamp(glow,0.,1.), uHover, uOutline, 1.);\n' +
+    '  oCol=vec4(col,1.); oNrm=vec4(n*0.5+0.5, uId); oExt=vec4(clamp(glow,0.,1.), uHover, uOutline, uFull>0.5 ? 0.5 : 1.);\n' +
     '}';
   var VS_S = '#version 300 es\nlayout(location=0) in vec3 aPos; uniform mat4 uModel, uVP; void main(){ gl_Position=uVP*uModel*vec4(aPos,1.); }';
   var FS_S = '#version 300 es\nprecision mediump float; out vec4 o; void main(){ o=vec4(1.); }';
   var VS_P = '#version 300 es\nlayout(location=0) in vec2 aP; void main(){ gl_Position=vec4(aP,0.,1.); }';
   var FS_P = '#version 300 es\nprecision highp float; out vec4 o;\n' +
-    'uniform sampler2D uCol, uNrm, uExt, uDepth; uniform vec3 uInk, uPaper, uAcc; uniform float uColor, uExposure, uGamma, uAO, uDarkEdge, uFade, uFlash, uNear, uFar, uTime, uSoft;\n' +
+    'uniform sampler2D uCol, uNrm, uExt, uDepth; uniform vec3 uInk, uPaper, uAcc, uInk0, uPaper0; uniform float uColor, uExposure, uGamma, uAO, uDarkEdge, uFade, uFlash, uNear, uFar, uTime, uSoft;\n' +
     'float lin(float z){ z=z*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }\n' +
     'float bayer(ivec2 p){ int x=p.x&7, y=p.y&7, xy=x^y; int v=((xy&1)<<5)|((x&1)<<4)|((xy&2)<<2)|((x&2)<<1)|((xy&4)>>1)|((x&4)>>2); return (float(v)+0.5)/64.; }\n' +
     'float D(ivec2 p){ return lin(texelFetch(uDepth,p,0).r); }\n' +
@@ -119,8 +124,10 @@
     '  vec3 outc;\n' +
     '  if(uColor>0.5){ vec3 c=col*uExposure*(1.-occ*uAO*0.5)+ex.g*0.1; c=pow(max(c,0.),vec3(uGamma)); vec3 cs=clamp(c,0.,1.); c=floor(cs*5.+t)/5.; outc=mix(c,cs,uSoft); if(edge>0.) outc=vec3(0.); if(hovEdge>0.) outc=vec3(1.,1.,.4); }\n' +
     '  else {\n' +
-    '    outc = lum>t ? uPaper : uInk;\n' +
-    '    if(uSoft>0.) outc=mix(outc, mix(uInk,uPaper,clamp(lum,0.,1.)), uSoft);\n' +
+    // 제목 간판처럼 또렷해야 하는 면(재질 fullContrast → G버퍼 ext.a 0.5)은 "화면 부드럽게"의 잉크 올림·종이 어둡게 없이 원래 색으로
+    '    bool full = ex.a>0.25 && ex.a<0.75; vec3 ink = full ? uInk0 : uInk, pap = full ? uPaper0 : uPaper;\n' +
+    '    outc = lum>t ? pap : ink;\n' +
+    '    if(uSoft>0.) outc=mix(outc, mix(ink,pap,clamp(lum,0.,1.)), uSoft);\n' +
     '    if(glow>bayer(p+ivec2(3,5))*0.98+0.01) outc=uAcc;\n' +
     '    if(edge>0.){ if(lum>0.22 || glow>0.3) outc=uInk; else { float ch=float((p.x+p.y)&1); if(ch<uDarkEdge*2. && uDarkEdge>0. && bayer(p+ivec2(1,2))<uDarkEdge) outc=mix(uInk,uPaper,0.75); } }\n' +
     '    if(hovEdge>0. && ((p.x+p.y)&1)==0) outc=uAcc;\n' +
@@ -329,7 +336,7 @@
         gl.uniform1f(u.uHover, hv);
         gl.uniform1f(u.uId, (n.id % 251) / 255 + 1 / 255);
         gl.uniform1f(u.uOutline, m.outline ? 1 : 0); gl.uniform1f(u.uUnlit, m.unlit ? 1 : 0);
-        gl.uniform1f(u.uTwo, m.twoSided ? 1 : 0);
+        gl.uniform1f(u.uTwo, m.twoSided ? 1 : 0); gl.uniform1f(u.uFull, m.fullContrast ? 1 : 0);
         if (m.twoSided !== two) { two = m.twoSided; if (two) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); }
         if (m.map) { bindTex(m.map, 0); gl.uniform1i(u.uMapMode, m.mapGlow ? 2 : 1); } else { gl.uniform1i(u.uMapMode, 0); }
         gl.bindVertexArray(vaoFor(n.geo)); gl.drawElements(gl.TRIANGLES, n.geo.i.length, n.geo._type, 0);
@@ -342,7 +349,8 @@
       var pu = progP.u; gl.useProgram(progP);
       [0, 1, 2, 3].forEach(function (k) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, gbuf.tex[k]); });
       gl.uniform1i(pu.uCol, 0); gl.uniform1i(pu.uNrm, 1); gl.uniform1i(pu.uExt, 2); gl.uniform1i(pu.uDepth, 3);
-      gl.uniform3fv(pu.uInk, pal.ink); gl.uniform3fv(pu.uPaper, H.paperShown()); gl.uniform3fv(pu.uAcc, pal.accent);
+      gl.uniform3fv(pu.uInk, H.inkShown()); gl.uniform3fv(pu.uPaper, H.paperShown()); gl.uniform3fv(pu.uAcc, pal.accent);
+      gl.uniform3fv(pu.uInk0, pal.ink); gl.uniform3fv(pu.uPaper0, pal.paper);   // 원래 색(재질 fullContrast용)
       gl.uniform1f(pu.uSoft, soft.blend);
       gl.uniform1f(pu.uColor, pal.color > 0.5 ? 1 : 0);
       gl.uniform1f(pu.uExposure, sc.look.exposure); gl.uniform1f(pu.uGamma, sc.look.gamma); gl.uniform1f(pu.uAO, sc.look.ao);

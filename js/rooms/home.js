@@ -21,6 +21,16 @@
     var done = !!(st && st.finishedAt);
     return { ended: done, visitors: done ? (st.flags.visitors || 1) : null, note: readNote() };
   }
+  // 터치 기기(휴대폰·태블릿)에서만 첫 화면 아래에 모니터 그림 + 'PC 권장'(2026-12-16 사용자 결정: 퍼즐 상당수가 PC 브라우저 기능이라 모바일은 불편).
+  // 화면에 띄우는 글은 이 두 단어뿐. PC에서는 안 보인다
+  var pcNote = null;
+  function showPcNote() {
+    if (pcNote || !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return;
+    pcNote = H.el('div', 'pc-note', document.getElementById('ui'));
+    pcNote.innerHTML = '<svg viewBox="0 0 12 11" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' +
+      '<rect x="0" y="0" width="12" height="1"/><rect x="0" y="7" width="12" height="1"/><rect x="0" y="0" width="1" height="8"/><rect x="11" y="0" width="1" height="8"/>' +
+      '<rect x="5" y="8" width="2" height="2"/><rect x="3" y="10" width="6" height="1"/></svg><span>PC 권장</span>';
+  }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }   // r404.js와 같은 꼴
 
   // 문 위 간판: 게임 제목 'Hotel Localhost'. 처음 엔딩에서 "찾아주셔서 감사합니다."와 함께 불이 들어오고, 그 뒤 첫 화면에 늘 켜져 있다(2026-12-16 사용자 결정)
@@ -32,6 +42,7 @@
     g.add(H.box(w * 0.012 + 0.08, h * 0.012 + 0.06, 0.05, { pos: [0, 0, -0.03], albedo: 0.16 }));
     var face = H.canvasPlane(w, h, function () {}, { name: 'titleFace', scale: 0.012, pos: [0, 0, 0.0], albedo: 1, unlit: true, outline: false });
     face.noPick = true; g.add(face);
+    face.mat.fullContrast = true;   // 게임 제목은 "화면 부드럽게"(잉크 올림·종이 어둡게)와 관계없이 원래 잉크·종이색으로 또렷하게(2026-12-16 사용자 의견)
     g.data.set = function (k) {   // k: 0 꺼짐 ~ 1 켜짐
       face.redraw(function (c) {
         c.fillStyle = '#0c0c0c'; c.fillRect(0, 0, w, h);
@@ -184,6 +195,7 @@
       H.camera.set({ pos: [0, 1.3, 3.3], target: [0, sign ? 1.45 : 1.2, 0], fov: 50, parallax: 0.14 });
     },
     enter: function () {
+      showPcNote();
       if (finale) { runFinale(); return; }
       // 처음에는 문 쪽으로 천천히 다가간다
       if (!H.prefs.reduceMotion) { H.camera.pos = [0, 1.3, 3.7]; H.tween(H.camera.pos, { 2: 3.3 }, 2.4, { ease: 'out', group: 'room' }); }
@@ -242,7 +254,7 @@
         d.mat.glow = gap * 0.9;
       });
     },
-    leave: function () { opening = false; finale = false; }
+    leave: function () { opening = false; finale = false; if (pcNote) { pcNote.remove(); pcNote = null; } }
   });
 
   function showNote() {

@@ -1,11 +1,17 @@
-// 403호 금지한 — 선택(Ctrl/⌘+A, 드래그). 문 앞 복도, 금지 안내문(진짜 DOM 글자), 편지 구멍 암호.
+// 403호 금지한: 선택(Ctrl/⌘+A, 드래그). 문 앞 복도, 금지 안내문(진짜 DOM 글자), 편지 구멍 암호.
 // 숨은 글자만 ::selection이 반전된다. 복사하면 숨은 글자만 클립보드에. 오른쪽 클릭은 게임이 그린 옛날 알림창.
 (function () {
   'use strict';
   var L = H.logic.r403;
   var ID = '403';
   var BOARD = { x0: 0.95, x1: 2.37, y0: 0.5, y1: 2.1, z: 0.12 };   // 안내문 종이(세계 좌표)
-  var CAM = { pos: [0, 1.42, 3.95], target: [0, 1.2, 0] };
+  var CAM = { pos: [0, 1.42, 3.95], target: [0, 1.2, 0] }, CAM_FOV = 52;
+  // 낮은 화면(가로로 든 휴대폰): 그대로면 안내문 글자가 11px라서 카메라를 안내문 쪽으로 옮기고 시야를 좁힌다.
+  // 높이 500 CSS px 미만만(가로 휴대폰은 360~430, PC 1280x720 등은 그대로). 기울기는 그대로 두고 옆·아래로 평행 이동만:
+  // dx는 단추 판 왼쪽 끝(-1.71)과 안내문 틀 오른쪽 끝(2.41)의 가운데, dy는 위(안내문 틀)·아래(발판) 여백이 함께 꽉 차서 시야가 가장 좁아지는 값(세로 시야 약 39도)
+  var SHORT = { h: 500, dx: 0.35, dy: -0.37 };
+  // 낮은 화면에서도 화면 안에 남아야 하는 점: 안내문 틀 네 귀, 누르지 마시오 판 왼쪽 위·아래, 발판 앞 모서리 둘
+  var FIT = [[0.91, 2.14, 0.105], [2.41, 2.14, 0.105], [0.91, 0.46, 0.105], [2.41, 0.46, 0.105], [-1.71, 1.61, 0.02], [-1.71, 0.89, 0.02], [-0.45, 0, 0.87], [0.45, 0, 0.87]];
 
   var door, guest, slotFlap, slotPlate, lockNode, boardLight, roomLight, insideG, notice, spans = [], styleEl, inputWrap, input, edgeBtn;
   var alerts = [], offs = [], litNow = [], litQueue = [], litTimer = 0, litShown = [], allLitT = -1, slotOpen = false, busy = false, camK = 0, camGoal = 0;
@@ -87,6 +93,8 @@
     '.n403 *::selection,.n403::selection{background:transparent;color:inherit;}',
     '.n403 .h{display:inline-block;}',
     '.n403 .h.on::selection{background:var(--ink);color:var(--paper);text-shadow:0 0 .35em var(--accent);}',
+    // 아이폰 사파리는 ::selection 색을 무시한다(2026-12-16 사용자: 글자만 커지고 배경이 안 채워져 안 보임) → 켜진 글자(.on) 자체에도 같은 반전색
+    '.n403 .h.on{background:var(--ink);color:var(--paper);text-shadow:0 0 .35em var(--accent);}',
     '.n403 .h.pop{animation:pop403 .26s steps(3) 1;}',
     '@keyframes pop403{0%{transform:scale(1.45) translateY(-.12em);}100%{transform:none;}}',
     '.n403 .h.blink{animation:blink403 3.2s steps(1) infinite;}',
@@ -130,6 +138,33 @@
     notice.addEventListener('contextmenu', function () {});
   }
 
+  function isShort() { return H.view.cssH < SHORT.h; }
+  // 낮은 화면에서 FIT 점이 모두 들어오는 가장 좁은 세로 시야(도).
+  // 남기는 여백: 위 1.5%, 옆 3%(마우스·손가락 시차로 몇 px 움직임), 아래 10.5%(복도로 나가는 투명 단추 9vh 위로 발판이 나오게)
+  function shortFov(pos, tgt, aspect) {
+    var v3 = H.v3, f = v3.norm(v3.sub(tgt, pos)), r = v3.norm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f), need = 0;
+    FIT.forEach(function (p) {
+      var d = v3.sub(p, pos), z = v3.dot(d, f), x = v3.dot(d, r) / z, y = v3.dot(d, u) / z;
+      need = Math.max(need, y > 0 ? y / 0.97 : -y / 0.79, Math.abs(x) / 0.94 / aspect);
+    });
+    return 2 * Math.atan(need) * 180 / Math.PI;
+  }
+
+  // PC(낮은 화면이 아닐 때): 문이 열려 한 발 다가가면 발판 앞 모서리가 복도로 나가는 투명 단추(아래 9vh) 밑으로 들어가
+  // 발판을 누르면 복도로 나갔다. 그만큼만 고개를 숙여 발판 앞 모서리를 화면 아래 12%(단추 9% + 여유 3%) 위에 둔다.
+  // 세로 시야가 고정이라 화면 비율과 상관없이 같다. 닫혀 있을 때(k 0)는 그대로 두고 문이 열리는 만큼 숙인다
+  var MAT_FRONT = [0, 0, 0.87], MAT_NDC = 1 - 2 * 0.12;
+  function tiltForMat(pos, tgt, fov, k) {
+    var dx = tgt[0] - pos[0], dy = tgt[1] - pos[1], dz = tgt[2] - pos[2];
+    var hd = Math.sqrt(dx * dx + dz * dz), len = Math.sqrt(hd * hd + dy * dy);
+    var pitch = Math.atan2(dy, hd);
+    var mx = MAT_FRONT[0] - pos[0], mz = MAT_FRONT[2] - pos[2];
+    var lowest = Math.atan2(MAT_FRONT[1] - pos[1], Math.sqrt(mx * mx + mz * mz)) + Math.atan(MAT_NDC * Math.tan(fov * Math.PI / 360));
+    if (pitch <= lowest) return tgt;
+    var p = pitch + (lowest - pitch) * k, s = Math.cos(p) * len / hd;
+    return [pos[0] + dx * s, pos[1] + Math.sin(p) * len, pos[2] + dz * s];
+  }
+
   // 화면에서 안내문 종이 자리
   function placeNotice() {
     if (!notice) return;
@@ -142,7 +177,8 @@
     var avail = w * (1 - 24 / 144 - 8 / 144), raw = Math.min(lh * 0.86, avail / 9.4);
     // Galmuri11은 12px 격자에서 또렷하다: 들어가면 12의 배수로
     var fs = raw >= 12 ? Math.floor(raw / 12) * 12 : Math.max(8, Math.floor(raw));
-    if (fs < 24 && raw >= 18) fs = Math.floor(raw);
+    // 낮은 화면은 당겨서 15~16px가 되는데 12px로 내리면 당긴 보람이 없다: 12px부터 그대로 쓴다
+    if (fs < 24 && raw >= (isShort() ? 12 : 18)) fs = Math.floor(raw);
     notice.style.transform = 'translate(' + a.x.toFixed(1) + 'px,' + (a.y + top).toFixed(1) + 'px)';
     notice.style.width = w.toFixed(1) + 'px';
     notice.style.height = (h - top).toFixed(1) + 'px';
@@ -446,7 +482,7 @@
     roomLight = S.light({ pos: [0.2, 1.7, -1.6], intensity: 0.15, range: 3.2, accent: 0.22, color: [1, 0.78, 0.5] });
     setInside(unlocked || solved ? 1 : 0);
 
-    // 안내문 판(그림) — 글자는 DOM
+    // 안내문 판(그림). 글자는 DOM
     var bw = BOARD.x1 - BOARD.x0, bh = BOARD.y1 - BOARD.y0;
     var bframe = H.group({ name: 'notice', label: '안내문', onClick: function () { H.sfx('paper'); wobble(bframe, 0.02); } });
     bframe.add(H.box(bw + 0.08, bh + 0.08, 0.03, { pos: [(BOARD.x0 + BOARD.x1) / 2, (BOARD.y0 + BOARD.y1) / 2, BOARD.z - 0.03], albedo: 0.3 }));
@@ -500,7 +536,7 @@
     } });
     guest.pos = [0, 0, -0.55]; guest.visible = false; H.folk.idle(guest); S.add(guest);
 
-    H.camera.set({ pos: CAM.pos, target: CAM.target, fov: 52, parallax: 0.07 });
+    H.camera.set({ pos: CAM.pos, target: CAM.target, fov: CAM_FOV, parallax: 0.07 });
     camK = camGoal = (unlocked || solved) ? 1 : 0;
 
     // DOM
@@ -636,8 +672,18 @@
     }
     // 문이 열리면 카메라가 한 발 다가가 안을 들여다본다
     camK += (camGoal - camK) * Math.min(1, dt * 1.6);
-    H.camera.pos = [CAM.pos[0], CAM.pos[1] - camK * 0.08, CAM.pos[2] - camK * 0.55];
-    H.camera.target = [CAM.target[0], CAM.target[1] - camK * 0.05, CAM.target[2] - camK * 0.6];
+    var pos = [CAM.pos[0], CAM.pos[1] - camK * 0.08, CAM.pos[2] - camK * 0.55];
+    var tgt = [CAM.target[0], CAM.target[1] - camK * 0.05, CAM.target[2] - camK * 0.6];
+    if (isShort()) {
+      pos[0] += SHORT.dx; tgt[0] += SHORT.dx; pos[1] += SHORT.dy; tgt[1] += SHORT.dy;
+      // 문이 열려 한 발 다가가도(시야 약 47도) 누를 것이 다 보이게 매 프레임 다시 맞춘다. 좁은 4:3 창도 넉넉히 70도까지
+      H.camera.fov = Math.min(70, shortFov(pos, tgt, H.camera.aspect));
+    } else {
+      H.camera.fov = CAM_FOV;
+      tgt = tiltForMat(pos, tgt, CAM_FOV, camK);
+    }
+    H.camera.pos = pos;
+    H.camera.target = tgt;
     if (guest && guest.visible) H.folk.look(guest, H.clamp(H.input.nx * 0.7, -1, 1));
     placeNotice();
     placeSlot();

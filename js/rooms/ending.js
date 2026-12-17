@@ -295,10 +295,23 @@
       '.rc .side{display:flex;flex-direction:column;gap:1.4vmin;}' +
       '.rc-btn{width:8vmin;height:8vmin;padding:1.2vmin;background:#fbfaf4;border:.5vmin solid #000;cursor:pointer;box-shadow:.5vmin .5vmin 0 0 #000;}' +
       '.rc-btn:hover{background:#ffff99;} .rc-btn:focus-visible{outline:.4vmin dashed #ffd98a;} .rc-btn canvas{width:100%;height:100%;}' +
-      '.rc .note{display:flex;flex-direction:column;gap:1vmin;width:30vmin;background:#fbfaf4;border:.5vmin solid #000;padding:1.2vmin;box-shadow:.5vmin .5vmin 0 0 #000;}' +
+      '.rc .note{display:flex;flex-direction:column;gap:1vmin;width:48vmin;background:#fbfaf4;border:.5vmin solid #000;padding:1.2vmin;box-shadow:.5vmin .5vmin 0 0 #000;}' +
       '.rc .note input{font:inherit;font-size:2.6vmin;border:0;border-bottom:.3vmin dashed #888;background:transparent;color:#222;padding:.6vmin;outline:none;user-select:text;-webkit-user-select:text;cursor:text;}' +
       '.rc .note .row{display:flex;gap:1vmin;align-items:center;} .rc .note .row input{flex:1;min-width:0;}' +
       '.rc .note .rc-btn{width:6vmin;height:6vmin;padding:.8vmin;flex:none;}' +
+      '.rc .note input::placeholder{color:#8a8a8a;opacity:1;} .rc .note .cap{font-size:2vmin;line-height:1.5;color:#555;}' +
+      // 세로 화면(휴대폰 등): 가로로 늘어놓으면 영수증 왼쪽이 화면 밖으로 잘린다(2026-12-16 사용자 요청) →
+      // 영수증을 위, 단추·쪽지를 아래로 쌓고 영수증 폭을 화면에 맞춘다. 누를 것·글자는 손가락 크기 이상으로
+      '@media (max-aspect-ratio:1/1){' +
+      '.rc{right:auto;left:50%;transform:translate(-50%,150vh);flex-direction:column;align-items:center;gap:1.6vmin;}' +
+      '.rc.show{transform:translate(-50%,-50%);}' +
+      '.rc canvas.paper{height:auto;width:min(86vw,calc(' + (RW / hh).toFixed(4) + ' * 62vh));}' +
+      '.rc .side{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;width:92vw;}' +
+      '.rc-btn{width:max(8vmin,44px);height:max(8vmin,44px);}' +
+      '.rc .note{width:auto;flex-basis:100%;box-sizing:border-box;}' +
+      '.rc .note input{font-size:max(2.6vmin,16px);} .rc .note .cap{font-size:max(2vmin,12px);}' +
+      '.rc .note .rc-btn{width:max(6vmin,40px);height:max(6vmin,40px);} .rc .note .px{width:max(3vmin,16px)!important;height:max(3vmin,16px)!important;}' +
+      '}' +
       '.rc-print{display:none;}' +
       '@media print{body>*:not(#overlay){display:none!important;} #overlay>*:not(.rc-print){display:none!important;} #overlay{position:static!important;} html,body{background:#fff!important;}' +
       '.rc-print{display:block!important;width:62mm;image-rendering:pixelated;margin:0 auto;} @page{margin:10mm;}}';
@@ -336,6 +349,8 @@
       var row = H.el('div', 'row', note);
       var pen = icon(ICON.pen); pen.className = 'px'; pen.style.width = '3vmin'; pen.style.height = '3vmin'; row.appendChild(pen);
       var inp = H.el('input', '', row); inp.type = 'text'; inp.maxLength = 60; inp.setAttribute('aria-label', '쪽지'); inp.autocomplete = 'off';
+      // 무엇을 하는 칸인지(2026-12-16 사용자 요청: 연필·빈칸만으로는 뭔지 모름. 문구는 사용자가 고름)
+      inp.placeholder = '다음 손님에게 남길 쪽지';
       inp.addEventListener('keydown', function (e) {
         e.stopPropagation();
         if (H.logic.keys.shortcut(e, 'a')) { e.preventDefault(); inp.select(); return; }   // ⌘A·Ctrl+A = 칸 안 전체 선택
@@ -357,10 +372,11 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link.value).catch(function () { try { document.execCommand('copy'); } catch (e) {} });
         else { try { document.execCommand('copy'); } catch (e) {} }
       });
+      var cap = H.el('div', 'cap', note); cap.textContent = '이 링크로 오는 손님 문 밑에 끼워져요'; cap.style.display = 'none';
       function make() {
         var url = E.noteLink(location.href, inp.value);
         if (!url) { H.sfx('blocked'); inp.focus(); return; }
-        H.sfx('paper'); link.value = url; out.style.display = ''; C.noteLink = url;
+        H.sfx('paper'); link.value = url; out.style.display = ''; cap.style.display = ''; C.noteLink = url;
       }
       C.noteInput = inp;
     }
