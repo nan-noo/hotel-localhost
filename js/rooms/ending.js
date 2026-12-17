@@ -167,11 +167,18 @@
     d.staff = H.hotel.MAKER || '';           // "담당" 줄(js/game/hotel.js MAKER)
     d.site = H.hotel.SITE || '';             // 맨 아래 웹사이트 줄(js/game/hotel.js SITE)
     d.tip = E.tipLink(H.hotel.TIP_URL);      // "지배인에게 차 한 잔" 후원 줄(js/game/hotel.js TIP_URL). 없으면 숨김
+    d.tipQr = E.tipQr(d.tip, H.TIP_QR);      // 그 아래 QR 모듈 줄(js/game/tip-qr.js, tools/make_qr.py). 지금 주소용이 아니면 null(QR 없이 줄만)
     return d;
   }
   var RW = 176;
-  // tip: 후원 줄을 넣을지(화면에서만. 저장 PNG·인쇄에는 넣지 않는다)
-  function receiptHeight(d, tip) { return 214 + (d.staff ? 13 : 0) + (d.site ? 13 : 0) + (tip && d.tip ? 13 : 0) + d.rooms.length * 13 + 66; }
+  // 후원 QR: 네모 모듈 흑백, 로고 없음. 후원 줄 바로 아래 가운데
+  var QR_MOD = 2;     // TODO(design): QR 한 모듈 = 캔버스 2픽셀(인쇄 62mm 폭에서 약 0.7mm, QR 한 변 약 20mm)
+  var QR_QUIET = 4;   // TODO(design): QR 둘레 밝은 여백(모듈 수). QR 규격의 최소값
+  // 후원 줄(13) + QR 칸(여백 포함). 주소가 없으면 0, QR이 없으면 줄만
+  function tipHeight(d) { return d.tip ? 13 + (d.tipQr ? (d.tipQr.length + QR_QUIET * 2) * QR_MOD : 0) : 0; }
+  // tip: 후원 줄과 QR을 넣을지. 화면·저장 PNG·인쇄 모두 넣는다(2026-12-17 사용자 결정: 종이·그림에서는 링크를 못 누르니 QR로 찍게)
+  //   'link' = 화면에 띄우는 영수증(위에 <a>를 덮어 눌린다: 파란 글씨·밑줄), true = 저장 PNG·인쇄(잉크색, 밑줄 없음)
+  function receiptHeight(d, tip) { return 214 + (d.staff ? 13 : 0) + (d.site ? 13 : 0) + (tip ? tipHeight(d) : 0) + d.rooms.length * 13 + 66; }
   function drawReceipt(c, d, mode, k, tip) {
     // mode: 'screen'(검은 줄) | 'print'(손글씨). k: 검은 줄이 걷힌 정도(0~1). 돌려주는 값: 후원 줄의 y(없으면 null)
     var w = RW, h = receiptHeight(d, tip), ink = '#222222', off = -new Date().getTimezoneOffset(), tipY = null;
@@ -194,7 +201,10 @@
     rule();
     line('룸서비스', d.hints + '회');
     line('따뜻한 차', d.tea + '잔');
-    if (tip && d.tip) { tipY = y; drawTip(c, y, w); y += 13; }
+    if (tip && d.tip) {
+      tipY = y; drawTip(c, y, w, tip === 'link' ? '#2a3a8a' : ink, tip === 'link'); y += 13;
+      if (d.tipQr) { y += QR_QUIET * QR_MOD; drawQr(c, d.tipQr, Math.round((w - d.tipQr.length * QR_MOD) / 2), y, ink); y += (d.tipQr.length + QR_QUIET) * QR_MOD; }
+    }
     line('남은 손님', '0');
     rule();
     line('합계', '0원');
@@ -234,17 +244,24 @@
     });
   }
   // 후원 줄: "지배인에게 차 한 잔"(점선 밑줄) + 김 나는 찻잔. 누르는 자리는 영수증 위의 <a>(showReceipt)
-  function drawTip(c, y, w) {
-    var col = '#2a3a8a';
+  // col: 글씨·찻잔 색. underline: 점선 밑줄(눌리는 화면에서만. 저장 PNG·인쇄는 눌리지 않으니 링크처럼 보이지 않게 뺀다)
+  function drawTip(c, y, w, col, underline) {
     H.text(c, '지배인에게 차 한 잔', 10, y, { color: col });
     c.fillStyle = col;
-    var tw = Math.ceil(H.measure(c, '지배인에게 차 한 잔', 12));
-    for (var x = 10; x < 10 + tw; x += 2) c.fillRect(x, y + 12, 1, 1);
+    if (underline) {
+      var tw = Math.ceil(H.measure(c, '지배인에게 차 한 잔', 12));
+      for (var x = 10; x < 10 + tw; x += 2) c.fillRect(x, y + 12, 1, 1);
+    }
     var cx = w - 22;
     c.fillRect(cx + 2, y + 1, 1, 2); c.fillRect(cx + 5, y, 1, 2);                 // 김
     c.fillRect(cx, y + 4, 8, 1); c.fillRect(cx, y + 4, 1, 5); c.fillRect(cx + 7, y + 4, 1, 5); c.fillRect(cx + 1, y + 9, 6, 1);   // 잔
     c.fillRect(cx + 8, y + 5, 2, 1); c.fillRect(cx + 9, y + 5, 1, 3); c.fillRect(cx + 8, y + 7, 2, 1);   // 손잡이
     c.fillRect(cx - 2, y + 11, 12, 1);                                              // 받침
+  }
+  // 후원 QR: '1' 모듈을 잉크색 네모로. 둘레 여백은 종이색 그대로(자리는 tipHeight가 둔다)
+  function drawQr(c, rows, x, y, col) {
+    c.fillStyle = col;
+    rows.forEach(function (row, j) { for (var i = 0; i < row.length; i++) if (row[i] === '1') c.fillRect(x + i * QR_MOD, y + j * QR_MOD, QR_MOD, QR_MOD); });
   }
   // 공사중의 손글씨(인쇄에서만 보인다)
   function drawNote(c, y, w) {
@@ -284,7 +301,7 @@
   function showReceipt(C, o) {
     C = C || R; o = o || {};
     if (C.panel) return;
-    var d = receiptData(), hh = receiptHeight(d, true), h0 = receiptHeight(d, false);
+    var d = receiptData(), hh = receiptHeight(d, true);
     var st = H.el('style', '', document.head); st.id = 'rc-style';
     st.textContent =
       '.rc{position:fixed;z-index:3;right:4vmin;top:50%;transform:translate(130%,-50%);transition:transform .5s steps(8);display:flex;gap:2vmin;align-items:flex-start;pointer-events:auto;font-family:Galmuri11,monospace;}' +
@@ -321,22 +338,22 @@
     var cv = H.canvas(RW, hh); cv.className = 'paper';
     wrap.appendChild(cv);
     C.reveal = 0;
-    function paint() { return drawReceipt(cv.getContext('2d'), d, 'screen', C.reveal, true); }
+    function paint() { return drawReceipt(cv.getContext('2d'), d, 'screen', C.reveal, 'link'); }
     var tipY = paint();
-    // 후원 줄을 누르는 자리(새 탭). 주소가 없으면 만들지 않는다
+    // 후원 줄과 그 아래 QR을 함께 누르는 자리(새 탭). 주소가 없으면 만들지 않는다
     if (tipY != null) {
       var tip = H.el('a', 'tip', wrap); tip.href = d.tip; tip.target = '_blank'; tip.rel = 'noopener';
       tip.setAttribute('aria-label', '지배인에게 차 한 잔');
-      tip.style.top = ((tipY - 1) / hh * 100) + '%'; tip.style.height = (14 / hh * 100) + '%';
+      tip.style.top = ((tipY - 1) / hh * 100) + '%'; tip.style.height = ((tipHeight(d) + 1) / hh * 100) + '%';
       tip.addEventListener('click', function (e) { e.stopPropagation(); H.sfx('click'); });
     }
-    // 인쇄용(검은 줄 대신 손글씨, 후원 줄 없이). 미리 그려 둔다
-    var pc = H.canvas(RW * 4, h0 * 4, function (c) { c.imageSmoothingEnabled = false; var t = H.canvas(RW, h0, function (cc) { drawReceipt(cc, d, 'print', 1, false); }); c.drawImage(t, 0, 0, RW * 4, h0 * 4); });
+    // 인쇄용(검은 줄 대신 손글씨, 후원 줄·QR 포함). 미리 그려 둔다
+    var pc = H.canvas(RW * 4, hh * 4, function (c) { c.imageSmoothingEnabled = false; var t = H.canvas(RW, hh, function (cc) { drawReceipt(cc, d, 'print', 1, true); }); c.drawImage(t, 0, 0, RW * 4, hh * 4); });
     var img = H.el('img', 'rc-print', ov); img.alt = ''; img.src = pc.toDataURL('image/png');
     var side = H.el('div', 'side', panel);
     btn(side, 'save', '저장', function () {
-      var plain = H.canvas(RW, h0, function (cc) { drawReceipt(cc, d, 'screen', C.reveal, false); });   // 후원 줄 없이
-      var big = H.canvas(RW * 4, h0 * 4, function (c) { c.imageSmoothingEnabled = false; c.drawImage(plain, 0, 0, RW * 4, h0 * 4); });
+      var plain = H.canvas(RW, hh, function (cc) { drawReceipt(cc, d, 'screen', C.reveal, true); });   // 후원 줄·QR 포함
+      var big = H.canvas(RW * 4, hh * 4, function (c) { c.imageSmoothingEnabled = false; c.drawImage(plain, 0, 0, RW * 4, hh * 4); });
       var a = document.createElement('a'); a.download = 'hotel-localhost-receipt.png'; a.href = big.toDataURL('image/png');
       document.body.appendChild(a); a.click(); a.remove();
     });

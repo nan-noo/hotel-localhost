@@ -100,6 +100,16 @@ var H = globalThis.H || (globalThis.H = {});
     var s = String(url == null ? '' : url).trim();
     return /^https?:\/\/[^\s\/]+/i.test(s) ? s : null;
   }
+  // 후원 줄 아래 QR의 모듈 줄(위에서부터, '1' = 검은 모듈). qr: js/game/tip-qr.js의 H.TIP_QR(tools/make_qr.py가 만듦)
+  // qr이 지금 후원 주소로 만든 것이고 모양(정사각형, 크기 21 + 4의 배수, 0·1만)이 맞을 때만 돌려준다. 아니면 null(QR을 그리지 않는다)
+  function tipQr(url, qr) {
+    var u = tipLink(url);
+    if (!u || !qr || qr.url !== u || !Array.isArray(qr.rows)) return null;
+    var n = qr.size;
+    if (typeof n !== 'number' || n < 21 || n > 177 || (n - 21) % 4 !== 0 || qr.rows.length !== n) return null;
+    for (var i = 0; i < n; i++) if (typeof qr.rows[i] !== 'string' || qr.rows[i].length !== n || /[^01]/.test(qr.rows[i])) return null;
+    return qr.rows;
+  }
 
   // ---------- 커서 떼 ----------
   function flock(n, rnd, w, h, kinds) {
@@ -153,5 +163,5 @@ var H = globalThis.H || (globalThis.H = {});
 
   H.logic = H.logic || {};
   H.logic.ending = { MAX: MAX, cleanNote: cleanNote, encodeNote: encodeNote, decodeNote: decodeNote, noteFromHash: noteFromHash, noteLink: noteLink,
-    formatTime: formatTime, formatDuration: formatDuration, receipt: receipt, tipLink: tipLink, flock: flock, step: step };
+    formatTime: formatTime, formatDuration: formatDuration, receipt: receipt, tipLink: tipLink, tipQr: tipQr, flock: flock, step: step };
 })();

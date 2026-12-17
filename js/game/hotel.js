@@ -44,8 +44,9 @@
   var MAKER = 'nan-noo';
   // 게임 주소(영수증 맨 아래 웹사이트 줄). 파일로 열어도 같은 글자
   var SITE = 'nan-noo.github.io/hotel-localhost';
-  // 영수증 "지배인에게 차 한 잔" 후원 주소(새 탭으로 열림). 비어 있으면 그 줄을 숨긴다. 주소가 생기면 이 한 줄만 바꾼다
-  var TIP_URL = '';
+  // 영수증 "지배인에게 차 한 잔" 후원 주소(새 탭으로 열림). 비어 있으면 그 줄을 숨긴다.
+  // 바꾸면 python3 tools/make_qr.py로 그 아래 QR(js/game/tip-qr.js)도 다시 만든다(안 하면 QR 없이 줄만 나온다)
+  var TIP_URL = 'https://buymeacoffee.com/nannoo';
 
   var hotel = H.hotel = { PAL: PAL, PHRASE: PHRASE, KNOWN: KNOWN, MAKER: MAKER, SITE: SITE, TIP_URL: TIP_URL };
   hotel.state = function () { return state; };
@@ -60,7 +61,7 @@
     fallbackRoom: 'lobby',
     forbiddenText: ['공사중'],
     controlsText: '마우스: 비추기, 누르기, 끌기\n스크롤·방향키: 복도 걷기(멀리 있는 문을 누르면 그 앞까지)\nTab·Enter: 키보드로 누르기\nEsc: 이 화면\n왼쪽 위 문: 복도로 나가기\n오른쪽 아래 종: 룸서비스',
-    credit: '만든 사람 ' + MAKER + ' · 방송·영상 자유',
+    credit: '만든 사람 ' + MAKER,
     init: function () { load(); installKnock(); },
     flush: function () { if (state) save(); },
     reset: function () { state = P.create(now()); save(); H.store.session.remove('direct'); },
